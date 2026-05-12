@@ -1,0 +1,656 @@
+{
+  "name": "🚀 Onboarding Automático de Clientes - Agência de Marketing",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# 🚀 Onboarding Automático de Clientes\n## Agência de Marketing & Treinamentos para Empresários\n\n---\n\n### 📋 Fluxo do Workflow:\n1. **Receber Cadastro** → Webhook aguarda dados do formulário\n2. **Normalizar Dados** → Padroniza e prepara todos os campos\n3. **Validar Dados** → Verifica campos obrigatórios\n4. **Criar no CRM** → Registra contato no HubSpot\n5. **Criar Pasta** → Cria pasta organizada no Google Drive\n6. **Planilha Mestra** → Registra cliente no controle geral\n7. **E-mail de Boas-vindas** → Envia e-mail personalizado ao cliente\n8. **WhatsApp** → Envia mensagem via WhatsApp (Evolution API)\n9. **Notificar Equipe** → Avisa a equipe no Slack\n10. **Criar Tarefas** → Cria checklist de onboarding no ClickUp\n11. **Sequência de E-mails** → Adiciona ao funil no ActiveCampaign\n12. **Resposta de Sucesso** → Confirma o cadastro ao formulário\n\n---\n\n### ⚙️ Credenciais necessárias:\n- ✅ Google OAuth2 (Drive + Sheets + Gmail)\n- ✅ HubSpot API Token (Bearer)\n- ✅ Slack Bot Token\n- ✅ ClickUp API Token\n- ✅ ActiveCampaign API Key\n- ✅ Evolution API Key (WhatsApp)\n\n---\n\n### 📝 Substitua todos os valores entre [COLCHETES] antes de ativar!",
+        "height": 560,
+        "width": 420,
+        "color": 5
+      },
+      "id": "sticky-note-001",
+      "name": "📌 Documentação Geral do Workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [240, -140]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onboarding-cliente",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-001",
+      "name": "📥 Receber Cadastro do Cliente",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [700, 420],
+      "webhookId": "onboarding-agencia-mkt-2024",
+      "notes": "PARA QUE SERVE:\nPonto de entrada do fluxo. Recebe os dados do formulário de cadastro via HTTP POST e dispara todo o processo de onboarding.\n\nCOMO CONFIGURAR:\n1. Ative o workflow (botão no canto superior direito)\n2. Copie a URL gerada (Production URL)\n3. Cole essa URL no campo de envio do seu formulário:\n   - Typeform: Integrations → Webhooks\n   - Google Forms: Use um Apps Script para enviar os dados\n   - RD Station: Automações → Webhook\n   - Site próprio (WordPress/Webflow): configure no envio do formulário\n4. Configure o formulário para enviar os dados em formato JSON via POST\n\nCAMPOS ESPERADOS (JSON):\n{\n  nome: string (obrigatório),\n  email: string (obrigatório),\n  telefone: string (obrigatório),\n  empresa: string,\n  segmento: string,\n  plano: string\n}\n\nTESTAR: Use o botão 'Test URL' para fazer um teste manual com dados fictícios antes de conectar ao formulário real."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-001",
+              "name": "nome",
+              "value": "={{ $json.body?.nome || $json.nome || $json.name || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-002",
+              "name": "email",
+              "value": "={{ ($json.body?.email || $json.email || '').toString().toLowerCase().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-003",
+              "name": "telefone",
+              "value": "={{ ($json.body?.telefone || $json.telefone || $json.phone || '').toString().replace(/\\D/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-004",
+              "name": "empresa",
+              "value": "={{ $json.body?.empresa || $json.empresa || $json.company || 'Não informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-005",
+              "name": "segmento",
+              "value": "={{ $json.body?.segmento || $json.segmento || 'Não informado' }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-006",
+              "name": "plano",
+              "value": "={{ $json.body?.plano || $json.plano || $json.plan || 'Básico' }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-007",
+              "name": "primeiroNome",
+              "value": "={{ ($json.body?.nome || $json.nome || $json.name || '').toString().split(' ')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-008",
+              "name": "dataContratacao",
+              "value": "={{ $now.format('DD/MM/YYYY') }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-009",
+              "name": "dataContratacaoISO",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-010",
+              "name": "idCliente",
+              "value": "={{ 'CLI-' + $now.format('YYYYMMDD') + '-' + $now.toMillis().toString().slice(-6) }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-011",
+              "name": "nomePasta",
+              "value": "={{ '[' + $now.format('YYYY-MM') + '] ' + ($json.body?.empresa || $json.empresa || $json.company || 'Cliente') + ' - ' + ($json.body?.nome || $json.nome || '') }}",
+              "type": "string"
+            },
+            {
+              "id": "assign-012",
+              "name": "sobrenome",
+              "value": "={{ ($json.body?.nome || $json.nome || $json.name || '').toString().split(' ').slice(1).join(' ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-002",
+      "name": "🔧 Normalizar e Preparar Dados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [920, 420],
+      "notes": "PARA QUE SERVE:\nPadroniza e transforma todos os dados recebidos do formulário, criando campos auxiliares usados pelos nós seguintes.\n\nO QUE ELE FAZ:\n- E-mail: converte para minúsculas e remove espaços\n- Telefone: remove todos os caracteres não numéricos (parênteses, traços, espaços)\n- Extrai o primeiro nome para personalizar mensagens\n- Gera ID único do cliente no formato: CLI-YYYYMMDD-XXXXXX\n- Cria o nome padrão da pasta do Google Drive: [ANO-MES] Empresa - Nome\n- Registra data e hora da contratação nos formatos brasileiro e ISO\n\nCOMO CONFIGURAR:\nSe seu formulário usa nomes de campos diferentes, ajuste as expressões.\nExemplo: se envia 'client_name' em vez de 'nome', troque $json.nome por $json.client_name\n\nCAMPO idCliente: Gerado automaticamente. Exemplo de resultado: CLI-20240115-483920"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-001",
+              "leftValue": "={{ $json.nome }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-002",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond-003",
+              "leftValue": "={{ $json.telefone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-004",
+              "leftValue": "={{ $json.telefone.length }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-003",
+      "name": "✅ Validar Dados Obrigatórios",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1140, 420],
+      "notes": "PARA QUE SERVE:\nVerifica se todos os campos obrigatórios foram preenchidos corretamente antes de iniciar o onboarding. Evita criar contatos com dados inválidos no CRM.\n\nVALIDAÇÕES REALIZADAS:\n1. Nome: deve estar preenchido (não vazio)\n2. E-mail: deve conter '@' (formato mínimo válido)\n3. Telefone: deve estar preenchido (não vazio)\n4. Telefone: deve ter pelo menos 10 dígitos (com DDD)\n\nSAÍDAS:\n- RAMO TRUE (saída 1 - cima): Dados válidos → continua o onboarding completo\n- RAMO FALSE (saída 2 - baixo): Dados inválidos → notifica equipe e encerra com erro\n\nCOMO CONFIGURAR:\nAdicione ou remova condições conforme os campos obrigatórios do seu negócio.\nExemplo: adicionar validação de CNPJ, nome da empresa obrigatório, etc."
+    },
+    {
+      "parameters": {
+        "sendTo": "[SEU-EMAIL@AGENCIA.COM.BR]",
+        "subject": "=⚠️ Cadastro Incompleto Recebido - {{ $json.empresa || $json.nome || 'Cliente sem nome' }} - Ação Necessária",
+        "emailType": "html",
+        "message": "=<!DOCTYPE html><html><body style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;'><div style='background: #dc3545; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;'><h2 style='margin: 0;'>⚠️ Cadastro com Dados Incompletos</h2></div><p>Um cadastro foi recebido com dados incompletos ou inválidos e precisa de atenção manual da equipe.</p><h3>Dados Recebidos:</h3><table style='width: 100%; border-collapse: collapse; border: 1px solid #dee2e6;'><tr style='background: #f8f9fa;'><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>Nome</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.nome || 'NÃO INFORMADO' }}</td></tr><tr><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>E-mail</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.email || 'NÃO INFORMADO' }}</td></tr><tr style='background: #f8f9fa;'><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>Telefone</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.telefone || 'NÃO INFORMADO' }}</td></tr><tr><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>Empresa</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.empresa || 'NÃO INFORMADO' }}</td></tr><tr style='background: #f8f9fa;'><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>Plano</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.plano || 'NÃO INFORMADO' }}</td></tr><tr><td style='padding: 10px; border: 1px solid #dee2e6; font-weight: bold;'>Data/Hora</td><td style='padding: 10px; border: 1px solid #dee2e6;'>{{ $json.dataContratacao }}</td></tr></table><br/><p style='background: #fff3cd; padding: 15px; border-radius: 4px; border-left: 4px solid #ffc107;'>⚡ <strong>Ação necessária:</strong> Entre em contato com o prospect para coletar os dados faltantes e complete o cadastro manualmente.</p></body></html>",
+        "options": {}
+      },
+      "id": "node-004",
+      "name": "⚠️ Notificar Equipe - Dados Incompletos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1360, 640],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GMAIL_CREDENTIAL_ID",
+          "name": "Gmail - Agência"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nEnvia um e-mail de alerta para a equipe da agência quando um cadastro é recebido com dados inválidos ou incompletos, indicando que é necessária ação manual.\n\nCOMO CONFIGURAR:\n1. Adicione as credenciais do Gmail:\n   - No n8n: Configurações → Credenciais → Adicionar → Gmail OAuth2\n   - Siga o fluxo de autenticação com a conta Google da agência\n   - Nomeie como 'Gmail - Agência'\n2. Substitua [SEU-EMAIL@AGENCIA.COM.BR] pelo e-mail da equipe responsável\n   (pode ser um e-mail de grupo/time)\n3. Personalize o corpo do e-mail e a mensagem de ação necessária\n\nIMPORTANTE:\nEste nó só é ativado quando os dados estão INCOMPLETOS (ramo False da validação).\nNÃO envia e-mail para clientes com cadastros válidos."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"sucesso\": false, \"mensagem\": \"Cadastro recebido com dados incompletos. Verifique os campos obrigatórios: nome, e-mail válido e telefone com DDD. Nossa equipe entrará em contato em breve.\", \"codigo\": \"DADOS_INCOMPLETOS\" }",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "node-005",
+      "name": "❌ Resposta de Erro ao Formulário",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1580, 640],
+      "notes": "PARA QUE SERVE:\nResponde ao formulário/sistema que enviou os dados com uma mensagem de erro estruturada (HTTP 400) quando os dados estão incompletos.\nPermite que o frontend do formulário exiba uma mensagem amigável ao cliente.\n\nCOMO CONFIGURAR:\nPersonalize a 'mensagem' conforme o texto que deseja exibir ao cliente.\nO código HTTP 400 indica Bad Request (dados inválidos enviados pelo cliente).\n\nSe o formulário não utiliza a resposta do webhook (ex.: Typeform não usa), este nó ainda é necessário para encerrar corretamente a execução no ramo de erro.\n\nESTRUTURA DA RESPOSTA:\n{\n  sucesso: false,\n  mensagem: 'texto para o cliente',\n  codigo: 'DADOS_INCOMPLETOS'\n}"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": {\n    \"firstname\": \"{{ $json.primeiroNome }}\",\n    \"lastname\": \"{{ $json.sobrenome }}\",\n    \"email\": \"{{ $json.email }}\",\n    \"phone\": \"{{ $json.telefone }}\",\n    \"company\": \"{{ $json.empresa }}\",\n    \"hs_lead_status\": \"IN_PROGRESS\",\n    \"lifecyclestage\": \"customer\",\n    \"industry\": \"{{ $json.segmento }}\",\n    \"description\": \"Plano: {{ $json.plano }} | ID: {{ $json.idCliente }} | Contratação: {{ $json.dataContratacao }}\"\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-006",
+      "name": "👤 Criar Contato no CRM (HubSpot)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, 240],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "HUBSPOT_CREDENTIAL_ID",
+          "name": "HubSpot - Token Privado"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nCria o contato do novo cliente diretamente no HubSpot CRM com todas as informações relevantes, permitindo o gerenciamento do relacionamento a partir desse ponto.\n\nCOMO CONFIGURAR:\n1. Acesse sua conta HubSpot\n2. Vá em: Configurações → Integrações → API → Tokens de Acesso Privado\n3. Clique em 'Criar token de acesso privado'\n4. Habilite os escopos: crm.objects.contacts.write e crm.objects.contacts.read\n5. Copie o token gerado\n6. No n8n: Credenciais → Adicionar → HTTP Bearer Auth\n7. Cole o token e salve como 'HubSpot - Token Privado'\n8. Selecione essa credencial neste nó\n\nALTERNATIVAS DE CRM:\n- RD Station: POST https://api.rd.services/platform/contacts\n  (use a integração nativa do n8n com RD Station)\n- Pipedrive: POST https://api.pipedrive.com/v1/persons\n- ActiveCampaign: POST https://[conta].api-us1.com/api/3/contacts\n\nOBSERVAÇÃO: O campo 'industry' é mapeado para o segmento do cliente."
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "name": "={{ $('🔧 Normalizar e Preparar Dados').item.json.nomePasta }}",
+        "driveId": {
+          "value": "myDrive",
+          "mode": "list",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "value": "[ID_DA_PASTA_RAIZ_CLIENTES_NO_DRIVE]",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "node-007",
+      "name": "📁 Criar Pasta do Cliente no Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1580, 240],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "GOOGLE_CREDENTIAL_ID",
+          "name": "Google - Agência (OAuth2)"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nCria automaticamente uma pasta organizada e padronizada no Google Drive para o novo cliente, dentro da pasta principal de clientes da agência.\n\nPADRÃO DO NOME DA PASTA:\n[ANO-MÊS] Nome da Empresa - Nome do Cliente\nExemplo: [2024-01] Empresa XYZ Ltda - João Silva\n\nCOMO CONFIGURAR:\n1. Autenticar o Google no n8n:\n   - Credenciais → Adicionar → Google Drive OAuth2 API\n   - Faça login com a conta Google da agência\n   - Nomeie como 'Google - Agência (OAuth2)'\n   (esta mesma credencial será usada para Sheets e Gmail)\n\n2. Criar pasta raiz no Google Drive:\n   - Crie uma pasta chamada 'CLIENTES' no Drive da agência\n   - Abra a pasta e copie o ID da URL:\n     drive.google.com/drive/folders/[ESTE-É-O-ID]\n   - Substitua [ID_DA_PASTA_RAIZ_CLIENTES_NO_DRIVE] pelo ID copiado\n\nESTRUTURA SUGERIDA NO DRIVE:\n📁 CLIENTES/\n  📁 [2024-01] Empresa XYZ - João Silva/\n    📄 Briefing do Cliente\n    📄 Relatórios Mensais\n    📁 Materiais"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "value": "[ID_DA_PLANILHA_MESTRA_NO_SHEETS]",
+          "mode": "id"
+        },
+        "sheetName": {
+          "value": "Clientes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID Cliente": "={{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}",
+            "Nome Completo": "={{ $('🔧 Normalizar e Preparar Dados').item.json.nome }}",
+            "E-mail": "={{ $('🔧 Normalizar e Preparar Dados').item.json.email }}",
+            "Telefone": "={{ $('🔧 Normalizar e Preparar Dados').item.json.telefone }}",
+            "Empresa": "={{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }}",
+            "Segmento": "={{ $('🔧 Normalizar e Preparar Dados').item.json.segmento }}",
+            "Plano Contratado": "={{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}",
+            "Data de Contratação": "={{ $('🔧 Normalizar e Preparar Dados').item.json.dataContratacao }}",
+            "Status": "Em Onboarding",
+            "Link Pasta Drive": "={{ $json.webViewLink || '' }}",
+            "ID HubSpot": "={{ $('👤 Criar Contato no CRM (HubSpot)').item.json.id || '' }}"
+          },
+          "schema": [
+            {"id": "ID Cliente", "displayName": "ID Cliente", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Nome Completo", "displayName": "Nome Completo", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "E-mail", "displayName": "E-mail", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Telefone", "displayName": "Telefone", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Empresa", "displayName": "Empresa", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Segmento", "displayName": "Segmento", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Plano Contratado", "displayName": "Plano Contratado", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Data de Contratação", "displayName": "Data de Contratação", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Status", "displayName": "Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "Link Pasta Drive", "displayName": "Link Pasta Drive", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false},
+            {"id": "ID HubSpot", "displayName": "ID HubSpot", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false}
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-008",
+      "name": "📊 Registrar na Planilha Mestra",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1800, 240],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GOOGLE_CREDENTIAL_ID",
+          "name": "Google - Agência (OAuth2)"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nRegistra o novo cliente em uma planilha Google Sheets de controle geral. Funciona como um banco de dados visual e acessível para toda a equipe acompanhar a carteira de clientes.\n\nCOMO CONFIGURAR:\n1. Crie uma planilha no Google Sheets chamada 'Controle de Clientes - Agência'\n2. Renomeie a primeira aba para: Clientes\n3. Na linha 1, crie os cabeçalhos EXATAMENTE assim (sem aspas):\n   ID Cliente | Nome Completo | E-mail | Telefone | Empresa | Segmento | Plano Contratado | Data de Contratação | Status | Link Pasta Drive | ID HubSpot\n4. Copie o ID da planilha (na URL do Google Sheets):\n   docs.google.com/spreadsheets/d/[ESTE-É-O-ID]/edit\n5. Substitua [ID_DA_PLANILHA_MESTRA_NO_SHEETS] pelo ID copiado\n\nSUGESTÃO DE USO:\n- Adicione filtros na linha de cabeçalho para facilitar buscas\n- Use formatação condicional para destacar status diferentes\n- Adicione uma coluna de 'Observações' manualmente conforme necessidade\n\nSTATUS INICIAL: Todo cliente entra com status 'Em Onboarding'.\nAtualize manualmente para 'Ativo', 'Cancelado', etc. conforme evolução."
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('🔧 Normalizar e Preparar Dados').item.json.email }}",
+        "subject": "=🎉 Bem-vindo(a) à [NOME DA AGÊNCIA], {{ $('🔧 Normalizar e Preparar Dados').item.json.primeiroNome }}!",
+        "emailType": "html",
+        "message": "=<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'></head><body style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; background-color: #f4f4f4;'><div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 50px 40px; text-align: center;'><h1 style='color: white; margin: 0; font-size: 32px; font-weight: bold;'>🎉 Bem-vindo(a)!</h1><p style='color: rgba(255,255,255,0.9); font-size: 18px; margin: 15px 0 0 0;'>Estamos muito felizes em ter você conosco!</p></div><div style='background: white; padding: 40px;'><h2 style='color: #333; margin-top: 0;'>Olá, {{ $('🔧 Normalizar e Preparar Dados').item.json.primeiroNome }}! 👋</h2><p style='color: #555; line-height: 1.7; font-size: 16px;'>Seu cadastro foi <strong>confirmado com sucesso</strong> e já iniciamos a preparação de tudo para você!</p><div style='background: #f8f9fa; border-radius: 8px; padding: 25px; margin: 25px 0;'><h3 style='color: #333; margin-top: 0;'>📋 Resumo do seu cadastro:</h3><table style='width: 100%; border-collapse: collapse;'><tr style='border-bottom: 1px solid #eee;'><td style='padding: 10px 5px; color: #666; width: 40%;'><strong>Nome:</strong></td><td style='padding: 10px 5px; color: #333;'>{{ $('🔧 Normalizar e Preparar Dados').item.json.nome }}</td></tr><tr style='border-bottom: 1px solid #eee;'><td style='padding: 10px 5px; color: #666;'><strong>Empresa:</strong></td><td style='padding: 10px 5px; color: #333;'>{{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }}</td></tr><tr style='border-bottom: 1px solid #eee;'><td style='padding: 10px 5px; color: #666;'><strong>Plano:</strong></td><td style='padding: 10px 5px; color: #333;'>{{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}</td></tr><tr><td style='padding: 10px 5px; color: #666;'><strong>ID do Cliente:</strong></td><td style='padding: 10px 5px; color: #333; font-family: monospace; font-size: 14px;'>{{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}</td></tr></table></div><div style='background: #e8f4fd; border-left: 4px solid #0d6efd; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;'><h3 style='color: #0d47a1; margin-top: 0;'>📅 O que acontece agora?</h3><ol style='color: #555; line-height: 2; margin: 0; padding-left: 20px;'><li>Nossa equipe entrará em contato em até <strong>24 horas úteis</strong></li><li>Você receberá o link para a <strong>reunião de kickoff</strong></li><li>Vamos liberar seu acesso ao <strong>portal do cliente</strong></li><li>Você terá acesso à nossa <strong>área de membros e treinamentos</strong></li><li>Será preparado o <strong>planejamento estratégico</strong> personalizado</li></ol></div><div style='text-align: center; margin: 35px 0;'><a href='[LINK_DO_PORTAL_DO_CLIENTE]' style='background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 16px 35px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;'>🚀 Acessar Portal do Cliente</a></div><p style='color: #555; line-height: 1.7;'>Qualquer dúvida, estamos à disposição pelo e-mail <a href='mailto:[EMAIL_SUPORTE@AGENCIA.COM.BR]' style='color: #667eea;'>[EMAIL_SUPORTE@AGENCIA.COM.BR]</a> ou WhatsApp <a href='https://wa.me/55[TELEFONE_SUPORTE]' style='color: #667eea;'>[TELEFONE_SUPORTE]</a>.</p></div><div style='background: #f8f9fa; padding: 25px; text-align: center; color: #999; font-size: 13px; border-top: 1px solid #eee;'><p style='margin: 0;'><strong>[NOME DA AGÊNCIA]</strong></p><p style='margin: 5px 0;'>[ENDEREÇO COMPLETO]</p><p style='margin: 0;'>© 2024 Todos os direitos reservados</p></div></body></html>",
+        "options": {
+          "ccList": "[EMAIL-EQUIPE@AGENCIA.COM.BR]",
+          "replyTo": "[EMAIL_SUPORTE@AGENCIA.COM.BR]"
+        }
+      },
+      "id": "node-009",
+      "name": "✉️ Enviar E-mail de Boas-vindas",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2020, 240],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GMAIL_CREDENTIAL_ID",
+          "name": "Gmail - Agência"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nEnvia um e-mail de boas-vindas profissional, personalizado e visualmente atrativo para o novo cliente assim que o cadastro é concluído.\n\nCOMO CONFIGURAR:\n1. Credenciais do Gmail já devem estar configuradas (mesmas usadas no nó de erro)\n2. Substitua no template:\n   - [NOME DA AGÊNCIA] → nome real da sua agência\n   - [LINK_DO_PORTAL_DO_CLIENTE] → URL do seu portal ou área de membros\n   - [EMAIL_SUPORTE@AGENCIA.COM.BR] → e-mail de suporte\n   - [TELEFONE_SUPORTE] → número de WhatsApp de suporte (só dígitos)\n   - [EMAIL-EQUIPE@AGENCIA.COM.BR] → e-mail que receberá cópia (CC)\n   - [ENDEREÇO COMPLETO] → endereço da agência\n\n3. Os 'Próximos Passos' estão no template HTML. Edite conforme seu processo real.\n\nDICA: Para editar o HTML facilmente, copie o conteúdo do campo 'message', cole em um editor HTML online (como htmleditor.io), edite visualmente e cole de volta.\n\nALTERNATIVA: Se usar SendGrid ou Mailchimp para disparos, substitua este nó pelo respectivo nó dessas ferramentas e configure o template lá."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://[SUA-EVOLUTION-API.COM]/message/sendText/[NOME_DA_INSTANCIA]",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "[SUA_EVOLUTION_API_KEY]"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"55{{ $('🔧 Normalizar e Preparar Dados').item.json.telefone }}\",\n  \"textMessage\": {\n    \"text\": \"Olá, *{{ $('🔧 Normalizar e Preparar Dados').item.json.primeiroNome }}*! 🎉\\n\\nSua contratação foi confirmada com sucesso!\\n\\n📋 *Resumo do seu plano:*\\n• Plano: *{{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}*\\n• Empresa: {{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }}\\n• ID do Cliente: `{{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}`\\n• Data: {{ $('🔧 Normalizar e Preparar Dados').item.json.dataContratacao }}\\n\\n✅ Nossa equipe vai entrar em contato em até *24 horas úteis* para iniciar seu onboarding.\\n\\nQualquer dúvida é só chamar aqui! 😊\\n\\n_[NOME DA AGÊNCIA]_ 🚀\"\n  },\n  \"options\": {\n    \"delay\": 1500,\n    \"presence\": \"composing\"\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-010",
+      "name": "💬 Enviar WhatsApp de Boas-vindas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2240, 240],
+      "notes": "PARA QUE SERVE:\nEnvia uma mensagem de boas-vindas personalizada e formatada via WhatsApp para o número do cliente, usando a Evolution API (solução open-source gratuita para automação de WhatsApp).\n\nCOMO CONFIGURAR:\n1. Instalar a Evolution API:\n   - GitHub: github.com/EvolutionAPI/evolution-api\n   - Opção mais fácil: use um serviço de hospedagem como Railway, Heroku ou VPS\n   - Documentação em PT-BR disponível no repositório oficial\n\n2. Criar uma instância e conectar:\n   - Acesse o painel da Evolution API\n   - Crie uma nova instância (ex: 'agencia-principal')\n   - Escaneie o QR Code com o WhatsApp Business da agência\n   - Aguarde o status ficar 'connected'\n\n3. Substitua neste nó:\n   - [SUA-EVOLUTION-API.COM] → domínio onde está hospedada sua Evolution API\n   - [NOME_DA_INSTANCIA] → nome exato da instância criada\n   - [SUA_EVOLUTION_API_KEY] → chave API gerada no painel da Evolution\n   - [NOME DA AGÊNCIA] → nome real da sua agência\n\nFORMATO DO NÚMERO: O código +55 é adicionado automaticamente. O telefone é enviado apenas com dígitos (ex: 11999999999)\n\nOPÇÃO 'delay': Tempo em milissegundos entre mensagens (evita bloqueio)\n'presence: composing': Simula que está digitando antes de enviar\n\nALTERNATIVAS PAGAS:\n- Z-API: zapi.io\n- Twilio: twilio.com/whatsapp\n- Meta Cloud API: para WhatsApp Business API oficial"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "value": "[ID_DO_CANAL_SLACK]",
+          "mode": "id"
+        },
+        "messageType": "block",
+        "blocksUi": "=[\n  {\n    \"type\": \"header\",\n    \"text\": {\n      \"type\": \"plain_text\",\n      \"text\": \"🎉 Novo Cliente em Onboarding!\",\n      \"emoji\": true\n    }\n  },\n  {\n    \"type\": \"divider\"\n  },\n  {\n    \"type\": \"section\",\n    \"fields\": [\n      {\"type\": \"mrkdwn\", \"text\": \"*👤 Nome:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.nome }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*🏢 Empresa:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*📧 E-mail:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.email }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*📱 WhatsApp:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.telefone }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*💼 Plano:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*🏷️ Segmento:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.segmento }}\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*🆔 ID Cliente:*\\n`{{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}`\"},\n      {\"type\": \"mrkdwn\", \"text\": \"*📅 Data:*\\n{{ $('🔧 Normalizar e Preparar Dados').item.json.dataContratacao }}\"}\n    ]\n  },\n  {\n    \"type\": \"divider\"\n  },\n  {\n    \"type\": \"section\",\n    \"text\": {\"type\": \"mrkdwn\", \"text\": \"*⚡ Ação necessária:* Iniciar processo de onboarding em até 24h úteis.\"},\n    \"accessory\": {\n      \"type\": \"button\",\n      \"text\": {\"type\": \"plain_text\", \"text\": \"📁 Abrir Pasta Drive\", \"emoji\": true},\n      \"url\": \"{{ $('📁 Criar Pasta do Cliente no Drive').item.json.webViewLink || 'https://drive.google.com' }}\",\n      \"style\": \"primary\"\n    }\n  }\n]",
+        "otherOptions": {}
+      },
+      "id": "node-011",
+      "name": "🔔 Notificar Equipe no Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2460, 240],
+      "credentials": {
+        "slackApi": {
+          "id": "SLACK_CREDENTIAL_ID",
+          "name": "Slack - Agência"
+        }
+      },
+      "notes": "PARA QUE SERVE:\nNotifica instantaneamente a equipe interna no Slack com um card formatado contendo todos os dados do novo cliente e um botão para abrir a pasta no Drive. Garante que a equipe saiba imediatamente quando um novo cliente entrar.\n\nCOMO CONFIGURAR:\n1. Criar o App no Slack:\n   - Acesse: api.slack.com/apps\n   - Clique em 'Create New App' → 'From scratch'\n   - Dê um nome (ex: 'Bot da Agência') e selecione seu workspace\n\n2. Configurar permissões:\n   - No menu lateral: OAuth & Permissions\n   - Em 'Bot Token Scopes' adicione: chat:write, channels:read\n\n3. Instalar e copiar o token:\n   - Clique em 'Install to Workspace'\n   - Copie o 'Bot User OAuth Token' (começa com 'xoxb-')\n\n4. No n8n:\n   - Credenciais → Adicionar → Slack API\n   - Cole o token e salve como 'Slack - Agência'\n\n5. Obter o ID do canal:\n   - No Slack, clique com botão direito no canal desejado\n   - Copiar link → o ID é o código no final (começa com 'C')\n   - Substitua [ID_DO_CANAL_SLACK]\n\n6. Adicionar o bot ao canal:\n   - No Slack, no canal escolhido, digite: /invite @NomeDoBot\n\nDICA: Crie um canal específico como #novos-clientes para organizar as notificações.\n\nALTERNATIVA: Se usar Telegram, substitua pelo nó nativo do Telegram no n8n."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.clickup.com/api/v2/list/[ID_DA_LISTA_ONBOARDING_CLICKUP]/task",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "[SEU_TOKEN_PESSOAL_CLICKUP]"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"🚀 Onboarding - {{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }} | {{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}\",\n  \"description\": \"## 👤 Dados do Cliente\\n\\n| Campo | Valor |\\n|-------|-------|\\n| **Nome** | {{ $('🔧 Normalizar e Preparar Dados').item.json.nome }} |\\n| **E-mail** | {{ $('🔧 Normalizar e Preparar Dados').item.json.email }} |\\n| **Telefone** | {{ $('🔧 Normalizar e Preparar Dados').item.json.telefone }} |\\n| **Empresa** | {{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }} |\\n| **Segmento** | {{ $('🔧 Normalizar e Preparar Dados').item.json.segmento }} |\\n| **Plano** | {{ $('🔧 Normalizar e Preparar Dados').item.json.plano }} |\\n| **ID Cliente** | {{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }} |\\n| **Data** | {{ $('🔧 Normalizar e Preparar Dados').item.json.dataContratacao }} |\\n\\n## ✅ Checklist de Onboarding\\n\\n- [ ] Enviar link para reunião de kickoff\\n- [ ] Realizar reunião de kickoff (apresentação da equipe)\\n- [ ] Coletar briefing completo do cliente\\n- [ ] Configurar acesso ao portal do cliente\\n- [ ] Criar e compartilhar pasta organizada no Drive\\n- [ ] Definir estratégia inicial e metas\\n- [ ] Configurar acessos às plataformas (redes sociais, etc.)\\n- [ ] Realizar primeira reunião de estratégia\\n- [ ] Entregar cronograma do primeiro mês\\n- [ ] Confirmar recebimento e aprovação do planejamento\\n- [ ] Emitir nota fiscal / enviar contrato assinado\\n- [ ] Entregar primeiro relatório (D+30)\",\n  \"status\": \"to do\",\n  \"priority\": 2,\n  \"due_date\": {{ $now.plus({days: 3}).toMillis() }},\n  \"tags\": [\"onboarding\", \"novo-cliente\"]\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-012",
+      "name": "📋 Criar Tarefas de Onboarding no ClickUp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2680, 240],
+      "notes": "PARA QUE SERVE:\nCria automaticamente uma tarefa completa de onboarding no ClickUp com todos os dados do cliente e um checklist detalhado das etapas a serem realizadas pela equipe. Garante que nenhuma etapa do onboarding seja esquecida.\n\nCOMO CONFIGURAR:\n1. Obter o token do ClickUp:\n   - Acesse: app.clickup.com\n   - Perfil (canto inferior esquerdo) → Aplicativos → Gerar Token de API\n   - Copie o token e substitua [SEU_TOKEN_PESSOAL_CLICKUP]\n\n2. Obter o ID da lista:\n   - No ClickUp, crie um Space chamado 'Onboarding de Clientes'\n   - Dentro, crie uma lista chamada 'Novos Clientes'\n   - Abra a lista e copie o ID da URL:\n     app.clickup.com/[workspace]/v/li/[ID_DA_LISTA]\n   - Substitua [ID_DA_LISTA_ONBOARDING_CLICKUP]\n\nCHECKLIST DE ONBOARDING:\nO checklist está no campo 'description'. Edite as etapas conforme seu processo real de onboarding. Recomenda-se revisar este checklist a cada 3 meses.\n\nPRIORIDADE: 1=Urgente | 2=Alta | 3=Normal | 4=Baixa\nPRAZO: Configurado para 3 dias após o cadastro. Altere {days: 3} conforme necessário.\n\nALTERNATIVAS:\n- Asana: api.asana.com/api/1.0/tasks\n- Trello: api.trello.com/1/cards\n- Monday.com: api.monday.com/v2 (GraphQL)\n- Notion: api.notion.com/v1/pages"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://[SUA_CONTA].api-us1.com/api/3/contacts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Api-Token",
+              "value": "[SUA_ACTIVECAMPAIGN_API_KEY]"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contact\": {\n    \"email\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.email }}\",\n    \"firstName\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.primeiroNome }}\",\n    \"lastName\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.sobrenome }}\",\n    \"phone\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.telefone }}\",\n    \"fieldValues\": [\n      {\n        \"field\": \"[ID_CAMPO_PERSONALIZADO_EMPRESA]\",\n        \"value\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.empresa }}\"\n      },\n      {\n        \"field\": \"[ID_CAMPO_PERSONALIZADO_PLANO]\",\n        \"value\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}\"\n      },\n      {\n        \"field\": \"[ID_CAMPO_PERSONALIZADO_SEGMENTO]\",\n        \"value\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.segmento }}\"\n      },\n      {\n        \"field\": \"[ID_CAMPO_PERSONALIZADO_ID_CLIENTE]\",\n        \"value\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}\"\n      }\n    ]\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-013",
+      "name": "📧 Adicionar à Sequência de E-mails (ActiveCampaign)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2900, 240],
+      "notes": "PARA QUE SERVE:\nAdiciona o novo cliente ao ActiveCampaign para iniciar automaticamente a sequência de e-mails de onboarding (ex.: e-mail do Dia 1, Dia 3, Dia 7, Dia 15, Dia 30), garantindo que o cliente receba conteúdo relevante no momento certo.\n\nCOMO CONFIGURAR:\n1. Obter as credenciais do ActiveCampaign:\n   - Acesse sua conta ActiveCampaign\n   - Vá em: Configurações (ícone de engrenagem) → Developer\n   - Copie a 'URL' e a 'Key'\n   - Substitua [SUA_CONTA] pelo subdomínio (parte antes de .api-us1.com)\n   - Substitua [SUA_ACTIVECAMPAIGN_API_KEY] pela Key copiada\n\n2. Criar campos personalizados no ActiveCampaign:\n   - Acesse: Contatos → Gerenciar Campos → Adicionar Campo\n   - Crie os campos: Empresa, Plano, Segmento, ID Cliente\n   - O ID de cada campo aparece na URL ao editá-lo\n   - Substitua [ID_CAMPO_PERSONALIZADO_X] pelo número do ID\n\n3. Criar a Automação de Onboarding no ActiveCampaign:\n   - Automações → Criar nova automação\n   - Trigger: 'Contato criado' ou 'Tag adicionada'\n   - Adicione os e-mails do fluxo de onboarding com atrasos\n\n4. (Opcional) Adicionar o contato a uma automação via API:\n   - Adicione um nó HTTP após este para POST /api/3/contactAutomations\n   - Body: { \"contactAutomation\": { \"contact\": \"[ID]\", \"automation\": \"[ID_AUTOMACAO]\" } }\n\nALTERNATIVAS:\n- RD Station Marketing (integração nativa disponível no n8n)\n- Mailchimp (nó nativo disponível no n8n)\n- Mautic (open-source/gratuito)\n- Brevo (ex-Sendinblue)"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"sucesso\": true,\n  \"mensagem\": \"Cadastro realizado com sucesso! Em breve você receberá um e-mail de boas-vindas e uma mensagem no WhatsApp com todos os próximos passos.\",\n  \"idCliente\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.idCliente }}\",\n  \"plano\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.plano }}\",\n  \"dataContratacao\": \"{{ $('🔧 Normalizar e Preparar Dados').item.json.dataContratacao }}\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-014",
+      "name": "✅ Resposta de Sucesso ao Formulário",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3120, 240],
+      "notes": "PARA QUE SERVE:\nEnvia uma resposta de sucesso (HTTP 200) ao formulário ou sistema que disparou o webhook, confirmando que o onboarding foi iniciado e retornando os dados de confirmação.\n\nO QUE RETORNA:\n- sucesso: true\n- mensagem: texto de confirmação amigável\n- idCliente: ID único gerado para o cliente\n- plano: plano contratado\n- dataContratacao: data de registro\n\nCOMO CONFIGURAR:\nPersonalize a 'mensagem' conforme o texto que deseja mostrar ao cliente.\nSe o formulário exibir esta resposta na tela de confirmação (como formulários personalizados fazem), garanta que seja claro e motivador.\n\nEXEMPLO DE USO:\nSe seu site tem uma página de 'Obrigado' personalizada que consome este retorno via JavaScript, ela pode exibir o ID do cliente e o nome do plano contratado diretamente na tela."
+    }
+  ],
+  "connections": {
+    "📥 Receber Cadastro do Cliente": {
+      "main": [
+        [
+          {
+            "node": "🔧 Normalizar e Preparar Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔧 Normalizar e Preparar Dados": {
+      "main": [
+        [
+          {
+            "node": "✅ Validar Dados Obrigatórios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ Validar Dados Obrigatórios": {
+      "main": [
+        [
+          {
+            "node": "👤 Criar Contato no CRM (HubSpot)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "⚠️ Notificar Equipe - Dados Incompletos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚠️ Notificar Equipe - Dados Incompletos": {
+      "main": [
+        [
+          {
+            "node": "❌ Resposta de Erro ao Formulário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "👤 Criar Contato no CRM (HubSpot)": {
+      "main": [
+        [
+          {
+            "node": "📁 Criar Pasta do Cliente no Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📁 Criar Pasta do Cliente no Drive": {
+      "main": [
+        [
+          {
+            "node": "📊 Registrar na Planilha Mestra",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Registrar na Planilha Mestra": {
+      "main": [
+        [
+          {
+            "node": "✉️ Enviar E-mail de Boas-vindas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✉️ Enviar E-mail de Boas-vindas": {
+      "main": [
+        [
+          {
+            "node": "💬 Enviar WhatsApp de Boas-vindas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💬 Enviar WhatsApp de Boas-vindas": {
+      "main": [
+        [
+          {
+            "node": "🔔 Notificar Equipe no Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔔 Notificar Equipe no Slack": {
+      "main": [
+        [
+          {
+            "node": "📋 Criar Tarefas de Onboarding no ClickUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📋 Criar Tarefas de Onboarding no ClickUp": {
+      "main": [
+        [
+          {
+            "node": "📧 Adicionar à Sequência de E-mails (ActiveCampaign)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Adicionar à Sequência de E-mails (ActiveCampaign)": {
+      "main": [
+        [
+          {
+            "node": "✅ Resposta de Sucesso ao Formulário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "onboarding-agencia-v1-2024"
+}
